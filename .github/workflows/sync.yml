@@ -1,0 +1,32 @@
+name: sync
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: batch
+        required: true
+      shard_list:
+        description: shards
+        required: false
+        default: "[0]"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJSON(inputs.shard_list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: run
+        env:
+          PAYLOAD: ${{ inputs.payload }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python3 -m pip install -q "curl_cffi==0.17.1" 2>/dev/null || python3 -m pip install -q curl_cffi
+          python3 runner_check.py
